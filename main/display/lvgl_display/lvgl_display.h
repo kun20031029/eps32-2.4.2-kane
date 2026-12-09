@@ -52,6 +52,7 @@ protected:
     esp_timer_handle_t notification_timer_ = nullptr;
     int last_displayed_clock_min_ = -1;   // -1 forces update on first idle tick
     std::unique_ptr<DynamicGlyphCache> dynamic_glyph_cache_;
+    std::string last_status_;
 
     friend class DisplayLockGuard;
     virtual bool Lock(int timeout_ms = 0) = 0;

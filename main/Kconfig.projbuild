@@ -615,6 +615,12 @@ choice BOARD_TYPE
     config BOARD_TYPE_ZHENGCHEN_CAM
         bool "Zhengchen AI Camera Wi-Fi (征辰科技)"
         depends on IDF_TARGET_ESP32S3
+    config BOARD_TYPE_ESP32S3_KANE
+        bool "ESP32-S3 Kane"
+        depends on IDF_TARGET_ESP32S3
+    config BOARD_TYPE_ESP32S3_KANE_IR
+        bool "ESP32-S3 Kane IR (红外空调)"
+        depends on IDF_TARGET_ESP32S3
 endchoice
 
 choice XIAOZHI_NETWORK_TYPE

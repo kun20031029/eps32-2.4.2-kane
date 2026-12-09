@@ -141,8 +141,14 @@ LvglDisplay::~LvglDisplay() {
 }
 
 void LvglDisplay::SetStatus(const char* status) {
+    const char* status_safe = status != nullptr ? status : "";
+    if (last_status_ == status_safe) {
+        return;
+    }
+    last_status_ = status_safe;
+
     if (!setup_ui_called_) {
-        ESP_LOGW(TAG, "SetStatus('%s') called before SetupUI() - message will be lost!", status);
+        ESP_LOGW(TAG, "SetStatus('%s') called before SetupUI() - message will be lost!", status_safe);
     }
     DisplayLockGuard lock(this);
     if (status_label_ == nullptr) {
@@ -150,11 +156,11 @@ void LvglDisplay::SetStatus(const char* status) {
             ESP_LOGW(TAG,
                      "SetStatus('%s') failed: status_label_ is nullptr (SetupUI() was called but "
                      "label not created)",
-                     status);
+                     status_safe);
         }
         return;
     }
-    lv_label_set_text(status_label_, status);
+    lv_label_set_text(status_label_, status_safe);
     lv_obj_remove_flag(status_label_, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(notification_label_, LV_OBJ_FLAG_HIDDEN);
 

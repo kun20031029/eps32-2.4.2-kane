@@ -20,6 +20,22 @@
 
 #define TAG "Application"
 
+namespace {
+
+bool HasCachedMqttConfig() {
+    Settings settings("mqtt", false);
+    return !settings.GetString("endpoint").empty();
+}
+
+bool HasCachedWebsocketConfig() {
+    Settings settings("websocket", false);
+    return !settings.GetString("url").empty();
+}
+
+bool HasCachedProtocolConfig() { return HasCachedMqttConfig() || HasCachedWebsocketConfig(); }
+
+}  // namespace
+
 Application::Application() : notify_player_(audio_service_) {
     event_group_ = xEventGroupCreate();
 
@@ -272,6 +288,10 @@ void Application::Run() {
             clock_ticks_++;
             auto display = Board::GetInstance().GetDisplay();
             display->UpdateStatusBar();
+            if (GetDeviceState() == kDeviceStateIdle) {
+                time_t now = time(nullptr);
+                display->SetTime(&now);
+            }
 
             // Print debug info every 10 seconds
             if (clock_ticks_ % 10 == 0) {
@@ -440,6 +460,13 @@ void Application::CheckNewVersion() {
 
         esp_err_t err = ota_->CheckVersion();
         if (err != ESP_OK) {
+            if (HasCachedProtocolConfig()) {
+                ESP_LOGW(TAG,
+                         "Check version failed (code=%d), continue with cached protocol config",
+                         err);
+                return;
+            }
+
             retry_count++;
             if (retry_count >= MAX_RETRY) {
                 ESP_LOGE(TAG, "Too many retries, exit version check");
@@ -528,6 +555,12 @@ void Application::InitializeProtocol() {
         protocol_ = std::make_unique<MqttProtocol>();
     } else if (ota_->HasWebsocketConfig()) {
         protocol_ = std::make_unique<WebsocketProtocol>();
+    } else if (HasCachedWebsocketConfig()) {
+        ESP_LOGW(TAG, "No OTA websocket config, using cached websocket settings");
+        protocol_ = std::make_unique<WebsocketProtocol>();
+    } else if (HasCachedMqttConfig()) {
+        ESP_LOGW(TAG, "No OTA mqtt config, using cached mqtt settings");
+        protocol_ = std::make_unique<MqttProtocol>();
     } else {
         ESP_LOGW(TAG, "No protocol specified in the OTA config, using MQTT");
         protocol_ = std::make_unique<MqttProtocol>();
@@ -988,6 +1021,13 @@ void Application::HandleStateChangedEvent() {
     auto led = board.GetLed();
     led->OnStateChanged();
 
+    // Any conversation-related state switches back to the chat page; the idle
+    // state restores the clock/weather page below.
+    if (new_state == kDeviceStateConnecting || new_state == kDeviceStateListening ||
+        new_state == kDeviceStateSpeaking || new_state == kDeviceStateNotifying) {
+        display->SetPage("screen");
+    }
+
     switch (new_state) {
         case kDeviceStateUnknown:
         case kDeviceStateIdle:
@@ -996,6 +1036,12 @@ void Application::HandleStateChangedEvent() {
             display->SetEmotion("neutral");  // Then set emotion (wechat mode checks child count)
             audio_service_.EnableVoiceProcessing(false);
             audio_service_.EnableWakeWordDetection(true);
+            // Show the clock/weather page and refresh the clock immediately.
+            display->SetPage("main");
+            Schedule([display]() {
+                time_t now = time(nullptr);
+                display->SetTime(&now);
+            });
             break;
         case kDeviceStateConnecting:
             display->SetStatus(Lang::Strings::CONNECTING);

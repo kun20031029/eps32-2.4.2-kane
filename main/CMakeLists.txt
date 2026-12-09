@@ -18,6 +18,7 @@ set(SOURCES "audio/audio_codec.cc"
             "display/text_glyph.cc"
             "display/lcd_display.cc"
             "display/oled_display.cc"
+            "display/qweather/qweather_images.c"
             "display/lvgl_display/lvgl_display.cc"
             "display/emote_display.cc"
             "display/lvgl_display/emoji_collection.cc"
@@ -43,7 +44,19 @@ set(SOURCES "audio/audio_codec.cc"
             "main.cc"
             )
 
-set(INCLUDE_DIRS "." "display" "display/lvgl_display" "display/lvgl_display/jpg" "audio" "audio/demuxer" "protocols")
+set(INCLUDE_DIRS "." "display" "display/ui" "display/qweather" "display/lvgl_display" "display/lvgl_display/jpg" "audio" "audio/demuxer" "protocols")
+
+file(GLOB QWEATHER_ICON_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/display/qweather/output/*.c"
+)
+list(APPEND SOURCES ${QWEATHER_ICON_SOURCES})
+
+file(GLOB UI_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/display/ui/fonts/*.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/display/ui/images/*.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/display/ui/*.c"
+)
+list(APPEND SOURCES ${UI_SOURCES})
 
 # Add board common files
 list(APPEND SOURCES
@@ -756,6 +769,16 @@ elseif(CONFIG_BOARD_TYPE_ZHENGCHEN_CAM_ML307)
     set(BUILTIN_TEXT_FONT font_noto_sans_basic_20_4)
     set(BUILTIN_ICON_FONT font_material_symbols_20_4)
     set(DEFAULT_EMOJI_COLLECTION noto-color-emoji_64)
+elseif(CONFIG_BOARD_TYPE_ESP32S3_KANE)
+    set(BOARD_DIR "kane/esp32s3-kane")
+    set(BUILTIN_TEXT_FONT font_noto_sans_basic_16_4)
+    set(BUILTIN_ICON_FONT font_material_symbols_16_4)
+    set(DEFAULT_EMOJI_COLLECTION noto-color-emoji_32)
+elseif(CONFIG_BOARD_TYPE_ESP32S3_KANE_IR)
+    set(BOARD_DIR "kane/esp32s3-kane-ir")
+    set(BUILTIN_TEXT_FONT font_noto_sans_basic_16_4)
+    set(BUILTIN_ICON_FONT font_material_symbols_16_4)
+    set(DEFAULT_EMOJI_COLLECTION noto-color-emoji_32)
 elseif(CONFIG_BOARD_TYPE_SPOTPEAR_ESP32_S3_1_54_MUMA)
     set(BOARD_DIR "spotpear/sp-esp32-s3-1.54-muma")
     set(BUILTIN_TEXT_FONT font_noto_sans_basic_16_4)
@@ -1058,6 +1081,11 @@ if(CONFIG_BOARD_TYPE_ESP32_P4_FUNCTION_EV_BOARD)
     list(APPEND MAIN_PRIV_REQUIRES_EXTRA
         esp_driver_sdmmc
         sdmmc
+    )
+endif()
+if(CONFIG_BOARD_TYPE_ESP32S3_KANE_IR)
+    list(APPEND MAIN_PRIV_REQUIRES_EXTRA
+        esp_driver_rmt
     )
 endif()
 idf_component_register(SRCS ${SOURCES}
